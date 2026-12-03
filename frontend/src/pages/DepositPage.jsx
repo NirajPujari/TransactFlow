@@ -8,11 +8,13 @@ import { formatCurrency } from '../utils/formatters';
 const QUICK_AMOUNTS = [100, 500, 1000, 2500];
 
 export default function DepositPage({
+  authUser,
   accounts,
   selectedAccountId,
   onSelectAccount,
   onTransactionSuccess,
 }) {
+  const isTeller = authUser?.role === 'TELLER';
   const accountId = selectedAccountId || '';
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -59,13 +61,17 @@ export default function DepositPage({
     setShowConfirm(true);
   };
 
-  const handleConfirmDeposit = async () => {
+  const handleConfirmDeposit = async (enteredPassword) => {
     setIsSubmitting(true);
     try {
-      const response = await depositFunds(accountId, {
-        amount: Number(Number(amount).toFixed(2)),
-        description: description.trim() || undefined,
-      });
+      const response = await depositFunds(
+        accountId,
+        {
+          amount: Number(Number(amount).toFixed(2)),
+          description: description.trim() || undefined,
+        },
+        { username: authUser.username, password: enteredPassword }
+      );
 
       setShowConfirm(false);
       setAmount('');
@@ -113,22 +119,31 @@ export default function DepositPage({
           </div>
 
           <form onSubmit={handleSubmit} className="form-stack" noValidate>
-            <div className="form-group">
-              <label htmlFor="deposit-account">Account</label>
-              <select
-                id="deposit-account"
-                value={accountId}
-                onChange={handleAccountChange}
-                className="form-control"
-                required
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.accountId} value={acc.accountId}>
-                    {acc.accountHolder} — {acc.accountNumber} ({formatCurrency(acc.balance)})
-                  </option>
-                ))}
-              </select>
-            </div>
+            {isTeller ? (
+              <div className="form-group">
+                <label htmlFor="deposit-account">Client Account</label>
+                <select
+                  id="deposit-account"
+                  value={accountId}
+                  onChange={handleAccountChange}
+                  className="form-control"
+                  required
+                >
+                  {accounts.map((acc) => (
+                    <option key={acc.accountId} value={acc.accountId}>
+                      {acc.accountHolder} — {acc.accountNumber} ({formatCurrency(acc.balance)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : selectedAccount ? (
+              <div className="available-balance-box">
+                <span>Your Account</span>
+                <strong>
+                  {selectedAccount.accountHolder} ({selectedAccount.accountNumber})
+                </strong>
+              </div>
+            ) : null}
 
             <div className="form-group">
               <label htmlFor="deposit-amount">Deposit Amount (USD)</label>
@@ -242,6 +257,8 @@ export default function DepositPage({
         confirmLabel="Confirm Deposit"
         confirmVariant="success"
         isSubmitting={isSubmitting}
+        requirePassword
+        username={authUser?.username}
         onConfirm={handleConfirmDeposit}
         onCancel={() => setShowConfirm(false)}
       />

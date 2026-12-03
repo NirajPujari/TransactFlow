@@ -26,6 +26,20 @@ CREATE TABLE IF NOT EXISTS transactions (
     CONSTRAINT chk_amount_positive CHECK (amount > 0)
 );
 
+-- Users Table (Client and Bank Teller credentials for Basic Auth)
+CREATE TABLE IF NOT EXISTS users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(64) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    role ENUM('CLIENT', 'TELLER') NOT NULL,
+    account_id INT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_users_account
+        FOREIGN KEY (account_id) REFERENCES accounts(account_id)
+        ON DELETE SET NULL
+);
+
 -- Sample Accounts (idempotent insertion using account_number unique key)
 INSERT IGNORE INTO accounts (account_holder, account_number, balance)
 VALUES
@@ -60,3 +74,21 @@ SELECT a.account_id, 'DEPOSIT', 8750.00, 'Initial account funding'
 FROM accounts a
 WHERE a.account_number = 'TF100003'
   AND NOT EXISTS (SELECT 1 FROM transactions WHERE account_id = a.account_id);
+
+-- Sample Users (SHA-256 password hashes: client123 for clients, teller123 for tellers)
+INSERT IGNORE INTO users (username, password_hash, full_name, role, account_id)
+SELECT 'niraj', SHA2('client123', 256), 'Niraj Pujari', 'CLIENT', a.account_id
+FROM accounts a WHERE a.account_number = 'TF100001';
+
+INSERT IGNORE INTO users (username, password_hash, full_name, role, account_id)
+SELECT 'aarav', SHA2('client123', 256), 'Aarav Sharma', 'CLIENT', a.account_id
+FROM accounts a WHERE a.account_number = 'TF100002';
+
+INSERT IGNORE INTO users (username, password_hash, full_name, role, account_id)
+SELECT 'priya', SHA2('client123', 256), 'Priya Nair', 'CLIENT', a.account_id
+FROM accounts a WHERE a.account_number = 'TF100003';
+
+INSERT IGNORE INTO users (username, password_hash, full_name, role, account_id)
+VALUES
+    ('teller1', SHA2('teller123', 256), 'Rohan Mehta (Senior Teller)', 'TELLER', NULL),
+    ('teller2', SHA2('teller123', 256), 'Ananya Rao (Branch Teller)', 'TELLER', NULL);

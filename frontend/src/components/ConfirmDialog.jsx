@@ -1,4 +1,5 @@
-import { AlertTriangle, X } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, Lock, X } from 'lucide-react';
 
 export default function ConfirmDialog({
   isOpen,
@@ -8,10 +9,32 @@ export default function ConfirmDialog({
   confirmLabel = 'Confirm',
   confirmVariant = 'primary',
   isSubmitting = false,
+  requirePassword = false,
+  username = '',
   onConfirm,
   onCancel,
 }) {
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+
   if (!isOpen) return null;
+
+  const handleConfirmClick = () => {
+    if (requirePassword && !password) {
+      setPasswordError('Please enter your password to authorize this transaction.');
+      return;
+    }
+    setPasswordError('');
+    const entered = password;
+    setPassword('');
+    onConfirm(entered);
+  };
+
+  const handleCancelClick = () => {
+    setPassword('');
+    setPasswordError('');
+    onCancel();
+  };
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
@@ -26,7 +49,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             className="icon-button"
-            onClick={onCancel}
+            onClick={handleCancelClick}
             disabled={isSubmitting}
             aria-label="Close dialog"
           >
@@ -47,11 +70,36 @@ export default function ConfirmDialog({
           </div>
         )}
 
+        {requirePassword && (
+          <div className="form-group">
+            <label htmlFor="confirm-auth-password" className="auth-label-inline">
+              <Lock size={14} />
+              Authorize as <strong>{username}</strong>
+            </label>
+            <input
+              id="confirm-auth-password"
+              type="password"
+              placeholder="Enter your password to confirm"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setPasswordError('');
+              }}
+              className="form-control"
+              autoFocus
+              disabled={isSubmitting}
+            />
+            {passwordError && (
+              <span className="inline-error-text">{passwordError}</span>
+            )}
+          </div>
+        )}
+
         <div className="modal-actions">
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={onCancel}
+            onClick={handleCancelClick}
             disabled={isSubmitting}
           >
             Cancel
@@ -59,7 +107,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             className={`btn btn-${confirmVariant}`}
-            onClick={onConfirm}
+            onClick={handleConfirmClick}
             disabled={isSubmitting}
           >
             {isSubmitting ? 'Processing...' : confirmLabel}

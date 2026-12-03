@@ -59,6 +59,33 @@ public class AccountRepository {
         return jdbcTemplate.query(sql, ACCOUNT_ROW_MAPPER);
     }
 
+    public Account createAccount(String accountHolder, String accountNumber, BigDecimal initialBalance) {
+        String sql = "INSERT INTO accounts (account_holder, account_number, balance) VALUES (?, ?, ?)";
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+
+        jdbcTemplate.update(con -> {
+            PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            ps.setString(1, accountHolder);
+            ps.setString(2, accountNumber);
+            ps.setBigDecimal(3, initialBalance);
+            return ps;
+        }, keyHolder);
+
+        Number generatedKey = keyHolder.getKey();
+        if (generatedKey == null) {
+            throw new IllegalStateException("Failed to retrieve generated account ID.");
+        }
+        int accountId = generatedKey.intValue();
+        return findAccountById(accountId)
+                .orElse(new Account(accountId, accountHolder, accountNumber, initialBalance, LocalDateTime.now()));
+    }
+
+    public int getNextAccountSequence() {
+        String sql = "SELECT COALESCE(MAX(account_id), 0) + 1 FROM accounts";
+        Integer next = jdbcTemplate.queryForObject(sql, Integer.class);
+        return next != null ? next : 1;
+    }
+
     public Optional<Account> findAccountById(int accountId) {
         String sql = "SELECT account_id, account_holder, account_number, balance, created_at " +
                      "FROM accounts WHERE account_id = ?";

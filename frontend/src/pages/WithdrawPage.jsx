@@ -6,11 +6,13 @@ import { withdrawFunds, getErrorMessage } from '../services/api';
 import { formatCurrency } from '../utils/formatters';
 
 export default function WithdrawPage({
+  authUser,
   accounts,
   selectedAccountId,
   onSelectAccount,
   onTransactionSuccess,
 }) {
+  const isTeller = authUser?.role === 'TELLER';
   const accountId = selectedAccountId || '';
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -62,13 +64,17 @@ export default function WithdrawPage({
     setShowConfirm(true);
   };
 
-  const handleConfirmWithdraw = async () => {
+  const handleConfirmWithdraw = async (enteredPassword) => {
     setIsSubmitting(true);
     try {
-      const response = await withdrawFunds(accountId, {
-        amount: Number(Number(amount).toFixed(2)),
-        description: description.trim() || undefined,
-      });
+      const response = await withdrawFunds(
+        accountId,
+        {
+          amount: Number(Number(amount).toFixed(2)),
+          description: description.trim() || undefined,
+        },
+        { username: authUser.username, password: enteredPassword }
+      );
 
       setShowConfirm(false);
       setAmount('');
@@ -116,22 +122,31 @@ export default function WithdrawPage({
           </div>
 
           <form onSubmit={handleSubmit} className="form-stack" noValidate>
-            <div className="form-group">
-              <label htmlFor="withdraw-account">Account</label>
-              <select
-                id="withdraw-account"
-                value={accountId}
-                onChange={handleAccountChange}
-                className="form-control"
-                required
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.accountId} value={acc.accountId}>
-                    {acc.accountHolder} — {acc.accountNumber}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {isTeller ? (
+              <div className="form-group">
+                <label htmlFor="withdraw-account">Client Account</label>
+                <select
+                  id="withdraw-account"
+                  value={accountId}
+                  onChange={handleAccountChange}
+                  className="form-control"
+                  required
+                >
+                  {accounts.map((acc) => (
+                    <option key={acc.accountId} value={acc.accountId}>
+                      {acc.accountHolder} — {acc.accountNumber}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : selectedAccount ? (
+              <div className="available-balance-box">
+                <span>Your Account</span>
+                <strong>
+                  {selectedAccount.accountHolder} ({selectedAccount.accountNumber})
+                </strong>
+              </div>
+            ) : null}
 
             <div className="available-balance-box">
               <span>Available Balance</span>
@@ -241,6 +256,8 @@ export default function WithdrawPage({
         confirmLabel="Confirm Withdrawal"
         confirmVariant="danger"
         isSubmitting={isSubmitting}
+        requirePassword
+        username={authUser?.username}
         onConfirm={handleConfirmWithdraw}
         onCancel={() => setShowConfirm(false)}
       />

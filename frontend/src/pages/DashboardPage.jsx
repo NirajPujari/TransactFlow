@@ -14,11 +14,13 @@ import TransactionBadge from '../components/TransactionBadge';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 
 export default function DashboardPage({
+  authUser,
   accountDetails,
   transactions,
   loading,
   onRefresh,
 }) {
+  const isTeller = authUser?.role === 'TELLER';
   if (loading && !accountDetails) {
     return <LoadingState message="Loading account dashboard..." />;
   }
@@ -38,9 +40,12 @@ export default function DashboardPage({
     <div className="page-stack">
       <div className="page-header-row">
         <div>
-          <h1 className="page-title">Account Dashboard</h1>
+          <h1 className="page-title">
+            {isTeller ? 'Teller Operations Dashboard' : 'My Account Dashboard'}
+          </h1>
           <p className="page-subtitle">
-            Overview for <strong>{accountDetails.accountHolder}</strong> &middot;{' '}
+            {isTeller ? 'Operating on client account: ' : 'Welcome back, '}
+            <strong>{accountDetails.accountHolder}</strong> &middot;{' '}
             <span className="mono-chip">{accountDetails.accountNumber}</span>
           </p>
         </div>

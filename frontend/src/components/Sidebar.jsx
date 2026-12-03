@@ -7,6 +7,9 @@ import {
   History,
   UserCheck,
   Landmark,
+  LogOut,
+  Shield,
+  User,
   X,
 } from 'lucide-react';
 
@@ -19,7 +22,9 @@ const NAV_ITEMS = [
   { to: '/account', label: 'Account Info', icon: UserCheck },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
+export default function Sidebar({ isOpen, onClose, authUser, onLogout }) {
+  const isTeller = authUser?.role === 'TELLER';
+
   return (
     <>
       {isOpen && <div className="sidebar-backdrop" onClick={onClose} />}
@@ -30,7 +35,9 @@ export default function Sidebar({ isOpen, onClose }) {
           </div>
           <div className="brand-text">
             <span className="brand-name">TransactFlow</span>
-            <span className="brand-subtitle">Banking Console</span>
+            <span className="brand-subtitle">
+              {isTeller ? 'Bank Teller Console' : 'Client Portal'}
+            </span>
           </div>
           <button
             type="button"
@@ -60,11 +67,20 @@ export default function Sidebar({ isOpen, onClose }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-status">
-            <span className="status-dot" />
-            <span>Simulated Ledger</span>
+          <div className={`pov-badge ${isTeller ? 'pov-badge-teller' : 'pov-badge-client'}`}>
+            {isTeller ? <Shield size={13} /> : <User size={13} />}
+            <span>{isTeller ? 'TELLER POV' : 'CLIENT POV'}</span>
           </div>
-          <p className="sidebar-note">Spring JDBC + MySQL</p>
+          <p className="sidebar-user-name">{authUser?.fullName}</p>
+          <p className="sidebar-note">ID: {authUser?.username}</p>
+          <button
+            type="button"
+            className="sidebar-logout-btn"
+            onClick={onLogout}
+          >
+            <LogOut size={15} />
+            Sign Out
+          </button>
         </div>
       </aside>
     </>

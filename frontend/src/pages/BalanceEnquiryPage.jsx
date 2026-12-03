@@ -6,10 +6,12 @@ import { getAccountBalance, getErrorMessage } from '../services/api';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
 
 export default function BalanceEnquiryPage({
+  authUser,
   accounts,
   selectedAccountId,
   onSelectAccount,
 }) {
+  const isTeller = authUser?.role === 'TELLER';
   const accountId = selectedAccountId || '';
   const [balanceData, setBalanceData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -87,23 +89,25 @@ export default function BalanceEnquiryPage({
         onDismiss={() => setErrorNotification(null)}
       />
 
-      <div className="card">
-        <div className="form-group">
-          <label htmlFor="balance-account">Select Account</label>
-          <select
-            id="balance-account"
-            value={accountId}
-            onChange={handleAccountChange}
-            className="form-control"
-          >
-            {accounts.map((acc) => (
-              <option key={acc.accountId} value={acc.accountId}>
-                {acc.accountHolder} — {acc.accountNumber}
-              </option>
-            ))}
-          </select>
+      {isTeller && (
+        <div className="card">
+          <div className="form-group">
+            <label htmlFor="balance-account">Select Client Account</label>
+            <select
+              id="balance-account"
+              value={accountId}
+              onChange={handleAccountChange}
+              className="form-control"
+            >
+              {accounts.map((acc) => (
+                <option key={acc.accountId} value={acc.accountId}>
+                  {acc.accountHolder} — {acc.accountNumber}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       {loading && !balanceData ? (
         <LoadingState message="Fetching live balance..." />

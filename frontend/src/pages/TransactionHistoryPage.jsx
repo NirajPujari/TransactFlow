@@ -13,10 +13,12 @@ const FILTER_OPTIONS = [
 ];
 
 export default function TransactionHistoryPage({
+  authUser,
   accounts,
   selectedAccountId,
   onSelectAccount,
 }) {
+  const isTeller = authUser?.role === 'TELLER';
   const accountId = selectedAccountId || '';
   const [typeFilter, setTypeFilter] = useState('');
   const [transactions, setTransactions] = useState([]);
@@ -97,21 +99,23 @@ export default function TransactionHistoryPage({
 
       <div className="card">
         <div className="filter-toolbar">
-          <div className="form-group filter-account-select">
-            <label htmlFor="history-account">Account</label>
-            <select
-              id="history-account"
-              value={accountId}
-              onChange={handleAccountChange}
-              className="form-control"
-            >
-              {accounts.map((acc) => (
-                <option key={acc.accountId} value={acc.accountId}>
-                  {acc.accountHolder} — {acc.accountNumber}
-                </option>
-              ))}
-            </select>
-          </div>
+          {isTeller && (
+            <div className="form-group filter-account-select">
+              <label htmlFor="history-account">Client Account</label>
+              <select
+                id="history-account"
+                value={accountId}
+                onChange={handleAccountChange}
+                className="form-control"
+              >
+                {accounts.map((acc) => (
+                  <option key={acc.accountId} value={acc.accountId}>
+                    {acc.accountHolder} — {acc.accountNumber}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="filter-group">
             <span className="filter-label">Filter by Type</span>

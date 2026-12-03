@@ -85,18 +85,39 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
+## Authentication & Two POVs (Client vs. Bank Teller)
+
+All `/api/accounts/**` endpoints require **HTTP Basic Authentication** (`Authorization: Basic <base64(username:password)>`). Deposits and withdrawals also require password confirmation in the transaction dialog.
+
+- **Client POV (`CLIENT`)**: Accesses only their own bank account (`Dashboard`, `Deposit`, `Withdraw`, `Balance Enquiry`, `Transaction History`, `Account Info`).
+- **Bank Teller POV (`TELLER`)**: Accesses all client accounts, switches between accounts, inspects balances/ledgers, and processes deposits or withdrawals on behalf of clients.
+
+### Sample Login Credentials
+
+| Role / POV | User ID | Password | Linked Account |
+|---|---|---|---|
+| Client | `niraj` | `client123` | `TF100001` (Niraj Pujari) |
+| Client | `aarav` | `client123` | `TF100002` (Aarav Sharma) |
+| Client | `priya` | `client123` | `TF100003` (Priya Nair) |
+| Bank Teller | `teller1` | `teller123` | All Accounts |
+| Bank Teller | `teller2` | `teller123` | All Accounts |
+
+---
+
 ## REST API Documentation
 
-Base URL: `http://localhost:8080/api/accounts`
+Base URL: `http://localhost:8080/api`
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/accounts` | List all accounts |
-| `GET` | `/api/accounts/{id}` | Get account details, total deposits, and total withdrawals |
-| `GET` | `/api/accounts/{id}/balance` | Live balance enquiry |
-| `POST` | `/api/accounts/{id}/deposit` | Deposit funds (`{ "amount": 250.00, "description": "..." }`) |
-| `POST` | `/api/accounts/{id}/withdraw` | Withdraw funds (`{ "amount": 100.00, "description": "..." }`) |
-| `GET` | `/api/accounts/{id}/transactions` | Transaction history (optional `?type=DEPOSIT` or `?type=WITHDRAWAL`) |
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/api/auth/login` | Basic Auth | Validate ID/password and optional `?role=CLIENT\|TELLER` |
+| `POST` | `/api/auth/signup` | Public | Register a new `CLIENT` user and bank account (no teller signup) |
+| `GET` | `/api/accounts` | Basic Auth | List accounts (own account for `CLIENT`, all for `TELLER`) |
+| `GET` | `/api/accounts/{id}` | Basic Auth | Get account details, total deposits, and total withdrawals |
+| `GET` | `/api/accounts/{id}/balance` | Basic Auth | Live balance enquiry |
+| `POST` | `/api/accounts/{id}/deposit` | Basic Auth | Deposit funds (`{ "amount": 250.00, "description": "..." }`) |
+| `POST` | `/api/accounts/{id}/withdraw` | Basic Auth | Withdraw funds (`{ "amount": 100.00, "description": "..." }`) |
+| `GET` | `/api/accounts/{id}/transactions` | Basic Auth | Transaction history (optional `?type=DEPOSIT` or `?type=WITHDRAWAL`) |
 
 ---
 
